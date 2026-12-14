@@ -40,7 +40,12 @@ Thumbs.db
 *.swp
 *.swo
 
-# Streamlit local state
-.streamlit/secrets.toml
+# Frontend (Next.js / Node)
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/.env.local
+frontend/.env.*.local
+frontend/next-env.d.ts
 
 updates.md
