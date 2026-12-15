@@ -1,54 +1,38 @@
 import { NextRequest, NextResponse } from "next/server";
-import { findMockResponse } from "@/lib/mockData";
-import { recordUsage } from "@/lib/store";
 
-// Mock chat endpoint matching chat() in src/agent.py
 export const runtime = "nodejs";
+
+const BACKEND_URL = process.env.BACKEND_URL || "http://127.0.0.1:8000";
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
-  const query: string = (body.query || "").trim();
-  const includeAmazon: boolean = !!body.includeAmazon;
-  const disambiguationPick: string | undefined = body.disambiguationPick;
 
-  if (!query) {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+
+  const forwardedFor = req.headers.get("x-forwarded-for");
+  if (forwardedFor) headers["x-forwarded-for"] = forwardedFor;
+
+  const userId = req.headers.get("x-user-id");
+  if (userId) headers["x-user-id"] = userId;
+
+  try {
+    const upstream = await fetch(`${BACKEND_URL}/api/chat`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+    });
+
+    const data = await upstream.json().catch(() => ({
+      detail: "Invalid response from backend.",
+    }));
+
+    return NextResponse.json(data, { status: upstream.status });
+  } catch {
     return NextResponse.json(
-      { detail: "Query is required." },
-      { status: 400 },
+      { detail: "Backend search service is unreachable." },
+      { status: 502 },
     );
   }
-
-  // Simulate latency of a real live search (400-900ms)
-  const latency = 400 + Math.floor(Math.random() * 500);
-  await new Promise((r) => setTimeout(r, latency));
-
-  // 5% chance to simulate Jumia timeout — graceful degradation
-  const jumiaTimeout = Math.random() < 0.05 && !disambiguationPick;
-
-  const response = findMockResponse(
-    disambiguationPick || query,
-    includeAmazon,
-  );
-
-  if (jumiaTimeout) {
-    response.unavailable_stores = ["Jumia Ghana"];
-    response.listings = response.listings.filter((l) => l.store !== "Jumia Ghana");
-    response.content = response.content.replace(
-      /Jumia Ghana \(GH₵ [^)]+\)[^\n]*\n/g,
-      "",
-    );
-  }
-
-  // 30% chance to mark the result as served from cache (no live quota)
-  if (!disambiguationPick && Math.random() < 0.3) {
-    response.cached = true;
-  }
-
-  // Record live quota usage (skip if cached)
-  if (!response.cached && !disambiguationPick) {
-    // recordUsage is a no-op on the server side, but we keep the contract honest.
-    // In production, the rate limiter in src/rate_limiter.py would consume quota here.
-  }
-
-  return NextResponse.json(response);
 }
