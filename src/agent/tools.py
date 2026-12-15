@@ -2,7 +2,7 @@
 
 from typing import Optional
 from langchain_core.tools import tool
-from src.search_service import execute_google_search
+from src.services.search import execute_google_search
 
 
 @tool

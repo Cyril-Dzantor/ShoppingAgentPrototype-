@@ -21,7 +21,7 @@ load_dotenv()
 
 CACHE_DB_PATH = os.getenv(
     "SEARCH_CACHE_DB",
-    os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "resources", "search_cache.db")),
+    os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "resources", "search_cache.db")),
 )
 CACHE_TTL_SECONDS = 12 * 3600  # 12-hour cache
 

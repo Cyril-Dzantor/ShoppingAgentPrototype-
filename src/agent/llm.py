@@ -3,8 +3,8 @@ from dotenv import load_dotenv
 from langchain.agents import create_agent
 from langchain_openai import ChatOpenAI
 
-from src.tools import TOOLS
-from src.search_service import is_query_cached
+from src.agent.tools import TOOLS
+from src.services.search import is_query_cached
 
 load_dotenv()
 
@@ -33,17 +33,25 @@ def build_agent():
     return create_agent(llm, tools=TOOLS, system_prompt=SYSTEM_PROMPT)
 
 
-def chat(agent, messages: list[dict]) -> dict:
+def chat(agent, messages: list[dict], include_amazon: bool = False):
     """Run the agent on recent messages and return both the textual response and structured listings."""
-    # Ensure messages passed to LangChain contain only role and content strings
-    recent = []
-    for m in (messages[-2:] if len(messages) > 2 else messages):
-        recent.append({"role": m["role"], "content": m["content"]})
+    recent = [
+        {"role": m["role"], "content": m["content"]}
+        for m in (messages[-6:] if len(messages) > 6 else messages)
+    ]
+
+    last_user_text = next((m["content"] for m in reversed(recent) if m["role"] == "user"), "")
+    was_cached = is_query_cached(last_user_text) if last_user_text else False
+
+    if include_amazon and recent and recent[-1]["role"] == "user":
+        recent[-1] = {
+            "role": "user",
+            "content": f"{recent[-1]['content']} (include Amazon)",
+        }
 
     result = agent.invoke({"messages": recent})
     reply_content = result["messages"][-1].content
 
-    # Extract structured listings from ToolMessage if search_live_products was executed
     listings = []
     for m in result["messages"]:
         if type(m).__name__ == "ToolMessage" and getattr(m, "name", None) == "search_live_products":
@@ -58,4 +66,6 @@ def chat(agent, messages: list[dict]) -> dict:
     return {
         "content": reply_content,
         "listings": listings,
+        "cached": was_cached and bool(listings),
+        "unavailable_stores": [],
     }
