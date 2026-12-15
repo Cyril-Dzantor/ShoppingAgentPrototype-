@@ -1,15 +1,14 @@
-"""Shopping agent built with LangChain and GroqCloud for live e-commerce search in Ghana."""
-
 import os
 from dotenv import load_dotenv
 from langchain.agents import create_agent
-from langchain_groq import ChatGroq
+from langchain_openai import ChatOpenAI
 
 from src.tools import TOOLS
+from src.search_service import is_query_cached
 
 load_dotenv()
 
-MODEL_NAME = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+MODEL_NAME = os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
 
 SYSTEM_PROMPT = """You are an expert shopping assistant for consumers in Ghana, comparing live products across Jumia Ghana, Jiji Ghana, and Amazon.
 
@@ -24,8 +23,13 @@ SYSTEM_PROMPT = """You are an expert shopping assistant for consumers in Ghana, 
 
 
 def build_agent():
-    api_key = os.getenv("GROQ_API_KEY", "").strip()
-    llm = ChatGroq(model=MODEL_NAME, temperature=0, api_key=api_key)
+    api_key = os.getenv("DEEPSEEK_API_KEY", "").strip()
+    llm = ChatOpenAI(
+        model=MODEL_NAME,
+        temperature=0,
+        api_key=api_key,
+        base_url="https://api.deepseek.com",
+    )
     return create_agent(llm, tools=TOOLS, system_prompt=SYSTEM_PROMPT)
 
 

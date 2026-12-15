@@ -405,6 +405,11 @@ def _run_coroutine_safely(coro):
         return pool.submit(asyncio.run, coro).result()
 
 
+def is_query_cached(raw_query: str) -> bool:
+    """Check if a normalized query already has a valid 12-hour cache entry."""
+    product_name = _clean_product_query(raw_query)
+    return _get_cached_results(product_name) is not None
+
 def execute_google_search(raw_query: str, include_amazon: bool = False) -> List[Dict[str, Any]]:
     """Synchronous entry point that runs async parallel search under the hood."""
     return _run_coroutine_safely(async_execute_search(raw_query, include_amazon=include_amazon))

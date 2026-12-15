@@ -16,7 +16,7 @@ class RateLimiter:
         return user_requests 
 
 
-    def is_allowed(self, key: str) -> bool:
+    def is_allowed(self, key):
         with self._lock:
             current_time = time.time()
             user_requests = self._prune(key, current_time)
@@ -27,7 +27,7 @@ class RateLimiter:
             return False
 
 
-    def retry_after(self, key: str) -> float:
+    def retry_after(self, key):
         with self._lock:
             current_time = time.time()
             user_requests = self._prune(key, current_time)
@@ -38,6 +38,15 @@ class RateLimiter:
             oldest_request_time = user_requests[0]
             wait_time = (oldest_request_time + self.window_size) - current_time
             return max(0.0, round(wait_time, 1))
+
+    def get_usage(self, key):
+        with self._lock:
+            current_time = time.time()
+            user_requests = self._prune(key, current_time)
+            return {
+                "used": len(user_requests),
+                "limit": self.max_requests,
+            }
 
 
 
