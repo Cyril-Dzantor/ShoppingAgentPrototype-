@@ -4,18 +4,21 @@ COPY --from=ghcr.io/astral-sh/uv:0.6.14 /uv /usr/local/bin/uv
 
 WORKDIR /app
 
+
 ENV UV_LINK_MODE=copy \
+    UV_PROJECT_ENVIRONMENT=/app/venv \
     PYTHONUNBUFFERED=1 \
-    PATH="/app/.venv/bin:$PATH"
+    PATH="/app/venv/bin:$PATH"
 
 COPY pyproject.toml uv.lock ./
 
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev
 
-COPY . .
+COPY src ./src 
+RUN mkdir -p resources 
 
-EXPOSE 8501
+EXPOSE 8000
 
-CMD ["sh", "-c", "python src/setup_db.py && streamlit run app.py --server.address=0.0.0.0 --server.port=8501 --server.headless=true"]
+CMD ["uvicorn", "src.api.routes:app", "--host", "0.0.0.0", "--port", "8000"]
 

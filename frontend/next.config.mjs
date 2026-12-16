@@ -10,8 +10,10 @@ const nextConfig = {
     ],
   },
   async rewrites() {
-    if (process.env.NODE_ENV === "production") return [];
-    const backendUrl = process.env.BACKEND_URL || "http://127.0.0.1:8000";
+    const backendUrl =
+      process.env.BACKEND_URL ||
+      (process.env.NODE_ENV === "production" ? "" : "http://127.0.0.1:8000");
+    if (!backendUrl) return [];
     return [
       {
         source: "/api/:path*",

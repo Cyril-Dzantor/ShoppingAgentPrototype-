@@ -9,6 +9,8 @@ from src.agent.llm import build_agent, chat
 from src.services.rate_limiter import RateLimiter
 from src.services.search import is_query_cached
 
+import os 
+
 app = FastAPI(title="Ghana Price Compare API")
 
 # Layered rate limiters (matching QuotaUsage limits in frontend/lib/types.ts)
@@ -22,12 +24,27 @@ live_search_limiter = RateLimiter(max_requests=5, window_size=60)
 def get_agent():
     return build_agent()
 
+
+TRUSTED_PROXIES = {
+    p.strip()
+    for p in os.getenv("TRUSTED_PROXIES", "127.0.0.1,::1").split(",")
+    if p.strip()
+}
+
+
 def _get_client_identity(request: Request):
-    forwarded = request.headers.get("x-forwarded-for", "")
-    ip = forwarded.split(",")[0].strip() if forwarded else (request.client.host if request.client else "unknown")
+    peer_ip = request.client.host if request.client else "unknown"
+
+    if peer_ip in TRUSTED_PROXIES:
+        real_ip = request.headers.get("x-real-ip", "").strip()
+        forwarded = request.headers.get("x-forwarded-for", "")
+        ip = real_ip or (forwarded.split(",")[-1].strip() if forwarded else peer_ip)
+    else:
+        ip = peer_ip
+
     user_id = request.headers.get("x-user-id", "").strip()
     user_key = f"user:{user_id}" if user_id else f"ip:{ip}"
-    return ip, user_key 
+    return ip, user_key
 
 @app.get("/health")
 def health():
