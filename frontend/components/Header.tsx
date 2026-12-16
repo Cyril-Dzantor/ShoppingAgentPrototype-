@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { loadSavedItems, loadUsage, onStorageChange, loadUser } from "@/lib/store";
+import { loadSavedItems, onStorageChange, loadUser } from "@/lib/store";
 import { MenuIcon } from "./Icons";
 
 export default function Header({ onToggleSidebar }: { onToggleSidebar: () => void }) {
@@ -13,10 +13,27 @@ export default function Header({ onToggleSidebar }: { onToggleSidebar: () => voi
   const [user, setUser] = useState(loadUser());
 
   useEffect(() => {
+    const fetchUsage = async () => {
+      try {
+        const currentUser = loadUser();
+        const headers: Record<string, string> = {};
+        if (currentUser.tier === "signed-in" && currentUser.email) {
+          headers["x-user-id"] = currentUser.email;
+        }
+        const res = await fetch("/api/usage", { headers, cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.liveSearches) setUsage(data.liveSearches);
+        }
+      } catch {
+        // backend offline
+      }
+    };
+
     const refresh = () => {
       setSavedCount(loadSavedItems().length);
-      setUsage(loadUsage().liveSearches);
       setUser(loadUser());
+      fetchUsage();
     };
     refresh();
     return onStorageChange(refresh);

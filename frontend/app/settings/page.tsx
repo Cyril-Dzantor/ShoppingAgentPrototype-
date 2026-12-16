@@ -34,9 +34,26 @@ export default function SettingsPage() {
   const [confirmCleared, setConfirmCleared] = useState(false);
 
   useEffect(() => {
+    const fetchUsage = async () => {
+      try {
+        const currentUser = loadUser();
+        const headers: Record<string, string> = {};
+        if (currentUser.tier === "signed-in" && currentUser.email) {
+          headers["x-user-id"] = currentUser.email;
+        }
+        const res = await fetch("/api/usage", { headers, cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          setUsage(data);
+        }
+      } catch {
+        // backend offline
+      }
+    };
+
     const refresh = () => {
       setUser(loadUser());
-      setUsage(loadUsage());
+      fetchUsage();
     };
     refresh();
     return onStorageChange(refresh);

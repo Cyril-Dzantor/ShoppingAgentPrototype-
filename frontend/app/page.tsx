@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Header from "@/components/Header";
 import Sidebar, { DEFAULT_FILTERS, type FilterState } from "@/components/Sidebar";
@@ -8,19 +8,19 @@ import ChatFeed from "@/components/ChatFeed";
 import Composer from "@/components/Composer";
 import { SkeletonCards } from "@/components/SkeletonCards";
 import { SearchIcon, SendIcon } from "@/components/Icons";
-import { SAMPLE_PROMPTS } from "@/lib/mockData";
+import { SAMPLE_PROMPTS } from "@/lib/constants";
 import {
   loadSavedItems,
   loadConversations,
   upsertConversation,
   saveActiveConversationId,
   loadActiveConversationId,
-  recordUsage,
+  loadUser,
   onStorageChange,
 } from "@/lib/store";
 import type { ChatTurn, Conversation, SavedItem, RateLimitError } from "@/lib/types";
 
-export default function HomePage() {
+function HomePageContent() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
   const [saved, setSaved] = useState<SavedItem[]>([]);
@@ -131,20 +131,31 @@ export default function HomePage() {
       persistConversation(turnsWithUser, disambiguationPick || text);
 
       try {
+        const user = loadUser();
+        const headers: Record<string, string> = {
+          "Content-Type": "application/json",
+        };
+        if (user.tier === "signed-in" && user.email) {
+          headers["x-user-id"] = user.email;
+        }
+
         const res = await fetch("/api/chat", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers,
           body: JSON.stringify({
             query: text,
             includeAmazon,
             disambiguationPick,
+            history: turns.slice(-6).map((t) => ({
+              role: t.role,
+              content: t.content,
+            })),
           }),
         });
 
         if (res.status === 429) {
           const err: RateLimitError = await res.json();
           setRateLimit({ retry_after: err.retry_after });
-          // Remove the user turn since the request failed
           setTurns(turns);
           setLoading(false);
           return;
@@ -164,8 +175,7 @@ export default function HomePage() {
         const finalTurns = [...turnsWithUser, assistantTurn];
         setTurns(finalTurns);
         persistConversation(finalTurns, disambiguationPick || text);
-        recordUsage("live");
-        recordUsage("chat");
+        window.dispatchEvent(new CustomEvent("gpc:storage", { detail: { key: "usage" } }));
       } catch (err) {
         const assistantTurn: ChatTurn = {
           id: `t_${Date.now()}_e`,
@@ -216,7 +226,7 @@ export default function HomePage() {
           <div className="canvas__scroll" ref={scrollRef}>
             <div className="canvas__inner">
               {!hasTurns ? (
-                <EmptyState onSubmit={(t) => onSubmitSearch(t, false)} />
+                <EmptyState onSubmit={(t) => onSubmitSearch(t, false)} rateLimit={rateLimit} />
               ) : (
                 <>
                   <ChatFeed
@@ -245,7 +255,13 @@ export default function HomePage() {
   );
 }
 
-function EmptyState({ onSubmit }: { onSubmit: (text: string) => void }) {
+function EmptyState({
+  onSubmit,
+  rateLimit,
+}: {
+  onSubmit: (text: string) => void;
+  rateLimit: { retry_after: number } | null;
+}) {
   const [value, setValue] = useState("");
   const submit = () => {
     const v = value.trim();
@@ -262,6 +278,12 @@ function EmptyState({ onSubmit }: { onSubmit: (text: string) => void }) {
       <p className="empty-state__subtitle">
         Search Jumia Ghana, Jiji Ghana, and Amazon in real time with automatic scam-price alerts.
       </p>
+
+      {rateLimit && (
+        <div className="rate-limit-banner" role="alert" style={{ marginBottom: 12 }}>
+          Search limit reached. Please wait {Math.ceil(rateLimit.retry_after)}s before searching again.
+        </div>
+      )}
 
       <div className="search-box">
         <input
@@ -336,4 +358,12 @@ function findLowestPrice(listings: Array<{ price: string; store: string; is_anom
     });
   const minIdx = nums.indexOf(Math.min(...nums));
   return clean[minIdx]?.price;
+}
+
+export default function HomePage() {
+  return (
+    <Suspense fallback={null}>
+      <HomePageContent />
+    </Suspense>
+  );
 }

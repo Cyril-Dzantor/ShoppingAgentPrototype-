@@ -122,7 +122,7 @@ function splitTableRow(line: string): string[] {
 function renderBlock(block: Block, key: number): ReactNode {
   switch (block.type) {
     case "heading": {
-      const Tag = (`h${Math.min(block.level, 4)}` as unknown) as keyof JSX.IntrinsicElements;
+      const Tag = `h${Math.min(block.level, 4)}` as "h1" | "h2" | "h3" | "h4";
       return <Tag key={key}>{renderInline(block.content)}</Tag>;
     }
     case "paragraph":
