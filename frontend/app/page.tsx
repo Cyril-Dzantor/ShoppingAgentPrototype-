@@ -276,7 +276,7 @@ function EmptyState({
         Compare live prices across Ghana.
       </h1>
       <p className="empty-state__subtitle">
-        Search Jumia Ghana, Jiji Ghana, and Amazon in real time with automatic scam-price alerts.
+        Search live product listings in Ghana in real time with automatic price-anomaly alerts.
       </p>
 
       {rateLimit && (

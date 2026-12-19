@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Ghana Price Compare — Live prices across Jumia, Jiji & Amazon",
+  title: "Ghana Price Compare — Live product price comparison",
   description:
-    "Compare live product prices across Jumia Ghana, Jiji Ghana and Amazon with automatic scam-price alerts and accessory filtering.",
+    "Compare live product prices across Ghana with automatic price-anomaly alerts and accessory filtering.",
 };
 
 export default function RootLayout({

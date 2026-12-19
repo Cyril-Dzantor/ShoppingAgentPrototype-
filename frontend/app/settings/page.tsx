@@ -120,6 +120,7 @@ export default function SettingsPage() {
                   </span>
                 </div>
                 <div className="settings-section__body">
+                  {/* Default active stores hidden pre-search
                   <div className="settings-row">
                     <div>
                       <div className="settings-row__label">Default active stores</div>
@@ -142,6 +143,7 @@ export default function SettingsPage() {
                       ))}
                     </div>
                   </div>
+                  */}
 
                   <div className="settings-row">
                     <div>

@@ -208,11 +208,7 @@ function CompareMatrix({
                     className="btn btn--primary btn--sm"
                   >
                     <ExternalIcon size={12} />
-                    {it.store === "Jumia Ghana"
-                      ? "View on Jumia"
-                      : it.store === "Amazon"
-                      ? "View on Amazon"
-                      : "View on Jiji"}
+                    {`View on ${it.store}`}
                   </a>
                   {it.store === "Jiji Ghana" && it.whatsapp_link && (
                     <a
@@ -257,5 +253,8 @@ function buyerProtection(store: SavedItem["store"]): string {
   if (store === "Jiji Ghana") {
     return "Peer-to-peer. Inspect in person before payment. No platform escrow.";
   }
-  return "International warranty. Customs duties may apply on delivery to Ghana.";
+  if (store === "Amazon") {
+    return "International warranty. Customs duties may apply on delivery to Ghana.";
+  }
+  return "Official local retailer · Check store warranty, return policy, and MoMo/Card checkout options.";
 }

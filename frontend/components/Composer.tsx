@@ -85,6 +85,7 @@ export default function Composer({
             disabled={disabled || isRateLimited}
             aria-label="Follow-up message"
           />
+          {/* Channel toggle hidden pre-search
           <div className="composer__sidebar-controls">
             <label
               className={`composer__amazon-toggle ${includeAmazon ? "is-on" : ""}`}
@@ -98,6 +99,7 @@ export default function Composer({
               Include Amazon
             </label>
           </div>
+          */}
           <button
             type="button"
             className="composer__send"

@@ -17,7 +17,7 @@ export interface FilterState {
 }
 
 export const DEFAULT_FILTERS: FilterState = {
-  stores: ["Jumia Ghana", "Jiji Ghana"],
+  stores: ["Jumia Ghana", "Jiji Ghana", "Amazon"],
   condition: "all",
   sort: "store",
   hideAnomalies: false,
@@ -84,6 +84,7 @@ export default function Sidebar({
           </button>
         </div>
 
+        {/* Store selection hidden pre-search so users focus on results rather than channels
         <div className="sidebar__section">
           <h3 className="sidebar__title">Stores</h3>
           {(["Jumia Ghana", "Jiji Ghana", "Amazon"] as const).map((store) => (
@@ -99,6 +100,7 @@ export default function Sidebar({
             </div>
           ))}
         </div>
+        */}
 
         <div className="sidebar__section">
           <h3 className="sidebar__title">Condition</h3>

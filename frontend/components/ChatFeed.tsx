@@ -6,7 +6,7 @@ import ProductCard from "./ProductCard";
 import Markdown from "./Markdown";
 import type { FilterState } from "./Sidebar";
 import { priceToNumber } from "./ProductCard";
-import { GridIcon, ListIcon, InfoIcon, AlertTriangleIcon } from "./Icons";
+import { GridIcon, ListIcon, InfoIcon } from "./Icons";
 
 interface ChatFeedProps {
   turns: ChatTurn[];
@@ -189,7 +189,7 @@ function ListingsSection({
 }
 
 function applyFilters(listings: ProductListing[], f: FilterState): ProductListing[] {
-  let result = listings.filter((l) => f.stores.includes(l.store));
+  let result = [...listings];
 
   if (f.condition === "new") {
     result = result.filter((l) => l.condition === "Brand New");

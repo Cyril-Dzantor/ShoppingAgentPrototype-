@@ -6,7 +6,7 @@ export function SkeletonCards({ count = 3 }: { count?: number }) {
       </div>
       <div className="loading-status">
         <span className="loading-dot" />
-        <span>Searching Jumia Ghana and Jiji Ghana…</span>
+        <span>Searching live listings…</span>
       </div>
       <div className="listings__grid">
         {Array.from({ length: count }).map((_, i) => (

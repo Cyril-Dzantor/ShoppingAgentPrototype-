@@ -8,7 +8,6 @@ import {
   BookmarkFilledIcon,
   ExternalIcon,
   MessageIcon,
-  AlertTriangleIcon,
 } from "./Icons";
 
 interface ProductCardProps {
@@ -83,7 +82,6 @@ export default function ProductCard({ item, saved, onSavedChange, view }: Produc
         {item.is_anomaly && item.anomaly_warning && (
           <div className="product-card__anomaly" role="alert">
             <span className="product-card__anomaly-label">
-              <AlertTriangleIcon size={11} style={{ verticalAlign: "-2px", marginRight: 4 }} />
               Price Alert
             </span>
             {item.anomaly_warning}
@@ -98,11 +96,7 @@ export default function ProductCard({ item, saved, onSavedChange, view }: Produc
             className="btn btn--primary btn--sm"
           >
             <ExternalIcon size={12} />
-            {item.store === "Jumia Ghana"
-              ? "View on Jumia"
-              : item.store === "Amazon"
-              ? "View on Amazon"
-              : "View on Jiji"}
+            {`View on ${item.store}`}
           </a>
 
           {showWhatsApp && (

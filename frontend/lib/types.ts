@@ -1,6 +1,6 @@
 // Product Listing Object — matches src/search_service.py payload
 export interface ProductListing {
-  store: "Jumia Ghana" | "Jiji Ghana" | "Amazon";
+  store: string;
   title: string;
   price: string;              // "GH₵ 8,500", "$499.00", "Check catalog"
   condition: string;          // "Brand New", "Used", "Foreign Used"
