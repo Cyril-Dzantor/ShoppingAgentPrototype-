@@ -18,11 +18,11 @@ interface ProductCardProps {
 }
 
 function priceToNumber(price: string): number | null {
-  // Extracts digits from prices like "GH₵ 8,500", "$499.00", "GH₵ 11,317"
+  // Extracts the first numeric value from prices like "GH₵ 8,500", "$499.00", "GH₵ 69.00 – GH₵ 2,449.00"
   if (!price) return null;
-  const cleaned = price.replace(/[^\d.]/g, "");
-  if (!cleaned) return null;
-  const num = parseFloat(cleaned);
+  const match = price.match(/[\d,]+(?:\.\d+)?/);
+  if (!match) return null;
+  const num = parseFloat(match[0].replace(/,/g, ""));
   return isNaN(num) ? null : num;
 }
 

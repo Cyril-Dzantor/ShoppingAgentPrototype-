@@ -29,13 +29,27 @@ export default function ComparePage() {
     }
   };
 
-  // Lowest authentic price across items
-  const prices = items
+  // Lowest authentic price across items (only when comparable in a single currency)
+  const pricedItems = items
     .filter((i) => !i.is_anomaly)
-    .map((i) => ({ item: i, num: priceToNumber(i.price) ?? Infinity }));
-  const lowestNum = prices.length ? Math.min(...prices.map((p) => p.num)) : Infinity;
+    .map((i) => ({
+      item: i,
+      num: priceToNumber(i.price),
+      currency: detectCurrency(i.price),
+    }))
+    .filter((p): p is { item: SavedItem; num: number; currency: "USD" | "GHS" } =>
+      p.num !== null && Number.isFinite(p.num) && p.num > 0,
+    );
+
+  const currencies = new Set(pricedItems.map((p) => p.currency));
+  const lowestNum =
+    pricedItems.length > 0 && currencies.size === 1
+      ? Math.min(...pricedItems.map((p) => p.num))
+      : Infinity;
   const lowestItemIds = new Set(
-    prices.filter((p) => p.num === lowestNum).map((p) => p.item.savedId),
+    Number.isFinite(lowestNum)
+      ? pricedItems.filter((p) => p.num === lowestNum).map((p) => p.item.savedId)
+      : [],
   );
 
   return (
@@ -109,12 +123,7 @@ function CompareMatrix({
               <th key={it.savedId} scope="col">
                 <div className="compare-matrix__col-head">
                   <div className="compare-matrix__col-head-img">
-                    {it.image ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={it.image} alt={it.title} />
-                    ) : (
-                      <span className="product-card__media-empty">No image</span>
-                    )}
+                    <CompareImage src={it.image} alt={it.title} />
                   </div>
                   <div className="compare-matrix__col-head-title" title={it.title}>
                     {it.title}
@@ -160,15 +169,23 @@ function CompareMatrix({
 
           <Row label="Condition">
             {items.map((it) => (
-              <td key={it.savedId}>{it.condition}</td>
+              <td key={it.savedId}>{it.condition || "—"}</td>
             ))}
           </Row>
 
           <Row label="Location &amp; Fulfillment">
             {items.map((it) => (
-              <td key={it.savedId}>{it.location}</td>
+              <td key={it.savedId}>{it.location || "—"}</td>
             ))}
           </Row>
+
+          {items.some((it) => Boolean(it.notes)) && (
+            <Row label="Notes">
+              {items.map((it) => (
+                <td key={it.savedId}>{it.notes || "—"}</td>
+              ))}
+            </Row>
+          )}
 
           <Row label="Buyer Protection &amp; Payment">
             {items.map((it) => (
@@ -244,6 +261,24 @@ function Row({
       {children}
     </tr>
   );
+}
+
+function CompareImage({ src, alt }: { src: string | null; alt: string }) {
+  const [imgError, setImgError] = useState(false);
+
+  if (!src || imgError) {
+    return <span className="product-card__media-empty">No image</span>;
+  }
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt={alt} onError={() => setImgError(true)} loading="lazy" />
+  );
+}
+
+function detectCurrency(price: string): "USD" | "GHS" {
+  if (/\$|\bUSD\b/i.test(price)) return "USD";
+  return "GHS";
 }
 
 function buyerProtection(store: SavedItem["store"]): string {

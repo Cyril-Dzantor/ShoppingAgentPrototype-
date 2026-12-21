@@ -1194,7 +1194,6 @@ img { display: block; max-width: 100%; }
   width: 100%;
   border-collapse: collapse;
   font-size: 12.5px;
-  min-width: 720px;
 }
 
 .compare-matrix__table th,
@@ -1208,11 +1207,12 @@ img { display: block; max-width: 100%; }
 .compare-matrix__table thead th {
   background: var(--surface-muted);
   vertical-align: top;
-  width: 22%;
+  min-width: 180px;
 }
 
 .compare-matrix__table thead th:first-child {
-  width: 12%;
+  width: 150px;
+  min-width: 150px;
   background: var(--surface);
 }
 
@@ -1224,7 +1224,8 @@ img { display: block; max-width: 100%; }
 
 .compare-matrix__col-head-img {
   width: 100%;
-  aspect-ratio: 4 / 3;
+  max-width: 220px;
+  height: 140px;
   background: var(--surface-muted);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
