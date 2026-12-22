@@ -1,24 +1,12 @@
+"""User account creation and credential verification."""
+
 import re
 import sqlite3
 import time
 from typing import Any, Dict, Optional
 
-from src.db.database import get_connection, init_db 
-from src.utils.security import hash_password, verify_password, decode_access_token,create_access_token
-
-
-SESSION_COOKIE_NAME = "gpc_session"
-SESSION_TTL_SECONDS = 7 * 24 * 3600  # 7 days
-
-_EPHEMERAL_SECRET = secrets.token_hex(32)
-
-
-def _get_auth_secret():
-    secret = os.getenv("AUTH_SECRET", "").strip()
-    if secret:
-        return secret
-    return _EPHEMERAL_SECRET
-
+from src.db.database import get_connection, init_db
+from src.utils.security import hash_password, verify_password
 
 
 def _normalize_email(email: str) -> str:
@@ -41,7 +29,7 @@ def create_user(email: str, password: str) -> Dict[str, Any]:
     if len(password) < 8:
         raise ValueError("Password must be at least 8 characters.")
 
-    init_db() 
+    init_db()
     pw_hash = hash_password(password)
     now = time.time()
 
@@ -64,8 +52,8 @@ def authenticate_user(email: str, password: str) -> Optional[Dict[str, Any]]:
     if not clean_email or not password:
         return None
 
-    _init_auth_db()
-    with sqlite3.connect(APP_DB_PATH) as conn:
+    init_db()
+    with get_connection() as conn:
         row = conn.execute(
             "SELECT id, email, password_hash, tier FROM users WHERE email = ?",
             (clean_email,),
@@ -79,4 +67,3 @@ def authenticate_user(email: str, password: str) -> Optional[Dict[str, Any]]:
         return None
 
     return {"id": user_id, "email": db_email, "tier": tier}
-
