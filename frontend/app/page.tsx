@@ -15,7 +15,6 @@ import {
   upsertConversation,
   saveActiveConversationId,
   loadActiveConversationId,
-  loadUser,
   onStorageChange,
 } from "@/lib/store";
 import type { ChatTurn, Conversation, SavedItem, RateLimitError } from "@/lib/types";
@@ -131,17 +130,9 @@ function HomePageContent() {
       persistConversation(turnsWithUser, disambiguationPick || text);
 
       try {
-        const user = loadUser();
-        const headers: Record<string, string> = {
-          "Content-Type": "application/json",
-        };
-        if (user.tier === "signed-in" && user.email) {
-          headers["x-user-id"] = user.email;
-        }
-
         const res = await fetch("/api/chat", {
           method: "POST",
-          headers,
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             query: text,
             includeAmazon,

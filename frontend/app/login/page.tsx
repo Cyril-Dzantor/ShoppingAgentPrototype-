@@ -10,7 +10,7 @@ export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({});
   const [submitting, setSubmitting] = useState(false);
 
   const validate = () => {
@@ -26,10 +26,24 @@ export default function LoginPage() {
     e.preventDefault();
     if (!validate()) return;
     setSubmitting(true);
-    // Mock auth — replace with real POST /api/auth/login in production
-    await new Promise((r) => setTimeout(r, 600));
-    saveUser({ email, tier: "signed-in" });
-    router.push("/");
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErrors({ form: data.detail || "Invalid email or password." });
+        return;
+      }
+      saveUser({ email: data.email, tier: data.tier });
+      router.push("/");
+    } catch {
+      setErrors({ form: "Could not reach the authentication server." });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -70,6 +84,12 @@ export default function LoginPage() {
               />
               {errors.password && <div className="form-error">{errors.password}</div>}
             </div>
+
+            {errors.form && (
+              <div className="form-error" style={{ marginBottom: 12 }}>
+                {errors.form}
+              </div>
+            )}
 
             <button
               type="submit"

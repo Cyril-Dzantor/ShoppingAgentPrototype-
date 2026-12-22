@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { loadSavedItems, onStorageChange, loadUser } from "@/lib/store";
+import { loadSavedItems, onStorageChange, loadUser, saveUser } from "@/lib/store";
 import { MenuIcon } from "./Icons";
 
 export default function Header({ onToggleSidebar }: { onToggleSidebar: () => void }) {
@@ -13,17 +13,23 @@ export default function Header({ onToggleSidebar }: { onToggleSidebar: () => voi
   const [user, setUser] = useState(loadUser());
 
   useEffect(() => {
-    const fetchUsage = async () => {
+    const syncAuthAndUsage = async () => {
       try {
-        const currentUser = loadUser();
-        const headers: Record<string, string> = {};
-        if (currentUser.tier === "signed-in" && currentUser.email) {
-          headers["x-user-id"] = currentUser.email;
+        const [meRes, usageRes] = await Promise.all([
+          fetch("/api/auth/me", { cache: "no-store" }),
+          fetch("/api/usage", { cache: "no-store" }),
+        ]);
+        if (meRes.ok) {
+          const meData = await meRes.json();
+          const current = loadUser();
+          if (current.email !== meData.email || current.tier !== meData.tier) {
+            saveUser({ email: meData.email, tier: meData.tier });
+          }
+          setUser({ email: meData.email, tier: meData.tier });
         }
-        const res = await fetch("/api/usage", { headers, cache: "no-store" });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.liveSearches) setUsage(data.liveSearches);
+        if (usageRes.ok) {
+          const usageData = await usageRes.json();
+          if (usageData.liveSearches) setUsage(usageData.liveSearches);
         }
       } catch {
         // backend offline
@@ -33,7 +39,7 @@ export default function Header({ onToggleSidebar }: { onToggleSidebar: () => voi
     const refresh = () => {
       setSavedCount(loadSavedItems().length);
       setUser(loadUser());
-      fetchUsage();
+      syncAuthAndUsage();
     };
     refresh();
     return onStorageChange(refresh);

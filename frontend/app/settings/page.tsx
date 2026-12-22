@@ -36,12 +36,7 @@ export default function SettingsPage() {
   useEffect(() => {
     const fetchUsage = async () => {
       try {
-        const currentUser = loadUser();
-        const headers: Record<string, string> = {};
-        if (currentUser.tier === "signed-in" && currentUser.email) {
-          headers["x-user-id"] = currentUser.email;
-        }
-        const res = await fetch("/api/usage", { headers, cache: "no-store" });
+        const res = await fetch("/api/usage", { cache: "no-store" });
         if (res.ok) {
           const data = await res.json();
           setUsage(data);
@@ -78,7 +73,12 @@ export default function SettingsPage() {
     }
   };
 
-  const onSignOut = () => {
+  const onSignOut = async () => {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      // ignore network error
+    }
     signOut();
     setUser({ email: "Guest", tier: "guest" });
     router.push("/");
