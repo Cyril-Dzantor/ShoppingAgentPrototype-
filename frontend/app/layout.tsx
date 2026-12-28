@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Ghana Price Compare — Live product price comparison",
+  title: "Ghana Price Compare - Live product price comparison",
   description:
     "Compare live product prices across Ghana with automatic price-anomaly alerts and accessory filtering.",
 };
